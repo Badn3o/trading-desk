@@ -1,5 +1,7 @@
 # Grok Trading Desk
 
+![Grok Trading Desk: ten agents around a RISK verdict](docs/banner.png)
+
 **A ten-seat, paper-only memecoin desk for Grok, built around the [pump.fun](https://pump.fun/u/Corki_0x) bonding curve.**
 
 Grok Trading Desk turns a set of Grok Bots into a disciplined trading floor: one seat finds new
@@ -27,6 +29,7 @@ Creator: **[Corki_0x on pump.fun](https://pump.fun/u/Corki_0x)** · **[@Corki_0x
 | [`SETUP.md`](SETUP.md) | Step-by-step Grok setup |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | How the pieces fit together |
 | [`SECURITY.md`](SECURITY.md) | Threat model and reporting |
+| [`docs/`](docs/) | Banner (`banner.svg` is the source, `banner.png` the render) |
 
 ## How a trade flows
 
