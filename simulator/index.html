@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Grok Trading Desk — Simulador Real (100 € · pump.fun Live)</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #171e2d;
+    --border: #252f44;
+    --text: #e6ecf5;
+    --muted: #8b9bb4;
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --blue: #3b82f6;
+    --cyan: #06b6d4;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  a { color: #60a5fa; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .dot-live { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 1.6s infinite; }
+  .dot-live.paused { background: var(--amber); box-shadow: none; animation: none; }
+  .dot-live.halted { background: var(--red); box-shadow: 0 0 10px var(--red); animation: none; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  h1 { margin: 0; font-size: 15px; font-weight: 600; }
+  .subtitle { color: var(--muted); font-size: 11.5px; }
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  button, select, input {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; font-family: inherit; font-size: 12px;
+  }
+  button { cursor: pointer; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
+  button:hover { border-color: var(--blue); background: #1d2638; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.primary:hover { background: #2563eb; }
+  button.danger { background: var(--red-soft); border-color: var(--red); color: #fca5a5; }
+  button.warn { background: var(--amber-soft); border-color: var(--amber); color: #fcd34d; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px;
+    border-radius: 999px; font-size: 11px; font-weight: 600; font-family: var(--mono);
+  }
+  .badge.ok { background: var(--green-soft); color: var(--green); }
+  .badge.halt { background: var(--red-soft); color: var(--red); }
+  .badge.paper { background: rgba(59,130,246,0.15); color: #93c5fd; }
+  .badge.real { background: rgba(6,182,212,0.16); color: var(--cyan); }
+  main { padding: 14px 18px; display: flex; flex-direction: column; gap: 14px; max-width: 1500px; margin: 0 auto; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .kpi-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .kpi-value { font-family: var(--mono); font-size: 20px; font-weight: 700; margin-top: 4px; }
+  .kpi-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .amb { color: var(--amber); }
+  .layout-2 { display: grid; grid-template-columns: 1.65fr 1fr; gap: 12px; }
+  @media (max-width: 1080px) { .layout-2 { grid-template-columns: 1fr; } }
+  .card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-weight: 600; font-size: 13px; gap: 8px; flex-wrap: wrap; }
+  .legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 3px; display: inline-block; border-radius: 2px; }
+  canvas { width: 100%; display: block; background: #0d111a; border: 1px solid var(--border); border-radius: 8px; }
+  .param-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { color: var(--muted); font-size: 11px; }
+  .field input, .field select { width: 100%; padding: 5px 8px; }
+  .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+  .seat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+  .seat.active { border-color: var(--cyan); background: rgba(6,182,212,0.10); }
+  .seat.veto { border-color: var(--red); background: var(--red-soft); }
+  .seat-name { font-family: var(--mono); font-weight: 700; font-size: 11px; }
+  .seat-msg { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .positions-list { display: flex; flex-direction: column; gap: 8px; }
+  .pos-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+  .pos-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .pos-sym { font-family: var(--mono); font-weight: 700; font-size: 12.5px; }
+  .bar-wrap { height: 6px; background: #0b0e14; border-radius: 99px; overflow: hidden; margin: 5px 0; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.2s; }
+  .pos-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11.3px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 10.5px; text-transform: uppercase; }
+  .scroll-box { max-height: 250px; overflow-y: auto; }
+  .disclaimer {
+    color: var(--muted); font-size: 11.2px; padding: 9px 12px;
+    background: rgba(6, 182, 212, 0.06); border: 1px solid rgba(6, 182, 212, 0.25); border-radius: 8px;
+  }
+  .empty { color: var(--muted); font-size: 12px; padding: 14px; text-align: center; }
+  .ticker { font-family: var(--mono); font-size: 11px; display: flex; flex-direction: column; gap: 4px; max-height: 185px; overflow-y: auto; }
+  .tick-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; background: var(--panel-2); border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div id="statusDot" class="dot-live paused"></div>
+    <div>
+      <h1>Grok Trading Desk · Simulador con Cotizaciones Reales</h1>
+      <div class="subtitle">PumpPortal WS (reservas reales on-chain) + SOL/EUR Coinbase · Paper Ideal vs. Ejecución Real</div>
+    </div>
+  </div>
+  <div class="controls-bar">
+    <span id="modeBadge" class="badge real">MODO: REAL ON-CHAIN</span>
+    <span id="floorBadge" class="badge ok">READY</span>
+    <button id="btnToggle" class="primary">▶ Conectar y Simular</button>
+    <button id="btnKill" class="danger">Kill Switch</button>
+    <button id="btnClearHalt" class="warn" style="display:none;">Clear Halt</button>
+    <button id="btnReset">Reiniciar</button>
+  </div>
+</header>
+
+<main>
+  <div class="disclaimer">
+    <strong>Transparencia total:</strong> en modo <strong>REAL (pump.fun)</strong>, el simulador obtiene el tipo <strong>SOL/EUR real</strong> de Coinbase/CoinGecko y se suscribe en solo lectura a <code>wss://pumpportal.fun/api/data</code> (<code>subscribeNewToken</code> + <code>subscribeTokenTrade</code>). <strong>Cada valoración usa las reservas reales</strong> (<code>vSolInBondingCurve</code>, <code>vTokensInBondingCurve</code>) de trades reales ocurridos en Solana, aplicando la fórmula de <code>pumpfun.py</code> (125 bps/lado). Lo único simulado es tu ejecución (no envía transacciones ni requiere wallet).
+  </div>
+
+  <!-- KPIs -->
+  <section class="kpi-grid">
+    <div class="card">
+      <div class="kpi-label">Equity Paper Ideal</div>
+      <div id="kpiPaperEq" class="kpi-value">100.00 €</div>
+      <div id="kpiPaperSub" class="kpi-sub">— SOL · 0.00%</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Equity Real (con fricción)</div>
+      <div id="kpiRealEq" class="kpi-value">100.00 €</div>
+      <div id="kpiRealSub" class="kpi-sub">— SOL · 0.00%</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Brecha Paper → Real</div>
+      <div id="kpiGap" class="kpi-value">0.00 €</div>
+      <div id="kpiGapSub" class="kpi-sub">Fees red: 0.00 €</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">SOL / EUR (en vivo)</div>
+      <div id="kpiSolEur" class="kpi-value">56.09 €</div>
+      <div id="kpiSolEurSub" class="kpi-sub">Fuente: inicial</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Win Rate (Real / Paper)</div>
+      <div id="kpiWin" class="kpi-value">—</div>
+      <div id="kpiWinSub" class="kpi-sub">0 cerrados · 0 kills</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Max Drawdown (Real)</div>
+      <div id="kpiDD" class="kpi-value">0.00%</div>
+      <div id="kpiDDSub" class="kpi-sub">Halt en -15.0%</div>
+    </div>
+  </section>
+
+  <!-- Chart + Open Positions -->
+  <section class="layout-2">
+    <div class="card">
+      <div class="card-title">
+        <span>Curva de Equity en Tiempo Real (€)</span>
+        <div class="legend">
+          <span><i class="sw" style="background:#3b82f6"></i>Paper Ideal</span>
+          <span><i class="sw" style="background:#22c55e"></i>Real (Fricción)</span>
+          <span><i class="sw" style="background:#ef4444"></i>Halt -15%</span>
+        </div>
+      </div>
+      <canvas id="equityChart" height="275"></canvas>
+      <div style="margin-top:8px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-family:var(--mono); font-size:11px; color:var(--muted);">
+        <span id="connStatus">Desconectado — pulsa "▶ Conectar y Simular"</span>
+        <span id="statsLine">Lanzamientos vistos: 0 · Trades reales recibidos: 0</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Posiciones abiertas (cotización real)</span>
+        <span id="openCount" class="badge paper">0 / 3</span>
+      </div>
+      <div id="positionsBox" class="positions-list">
+        <div class="empty">Esperando conexión al feed real de pump.fun…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Parameters -->
+  <section class="card">
+    <div class="card-title">
+      <span>Parámetros recomendados (configuración realista de <code>grokdesk</code>)</span>
+      <span class="subtitle">Los cambios de reglas aplican en el próximo tick; capital al reiniciar</span>
+    </div>
+    <div class="param-grid">
+      <div class="field">
+        <label>Capital inicial (€)</label>
+        <input id="inpCapital" type="number" min="10" max="100000" step="10" value="100" />
+      </div>
+      <div class="field">
+        <label>Tamaño por trade (%)</label>
+        <input id="inpTradePct" type="number" min="0.5" max="10" step="0.5" value="2" />
+      </div>
+      <div class="field">
+        <label>Fricción real (red + MEV)</label>
+        <select id="selFriction">
+          <option value="low">Baja (1–3% slip, 0.0002 SOL/lado)</option>
+          <option value="high" selected>Realista (2–5% slip, 0.0005 SOL/lado)</option>
+          <option value="extreme">Alta/congestión (4–10% slip, 0.001 SOL/lado)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Filtro mínimo real_sol entrada</label>
+        <input id="inpMinLiq" type="number" min="0" max="30" step="0.1" value="0.3" />
+      </div>
+      <div class="field">
+        <label>Stop Loss (%)</label>
+        <input id="inpSL" type="number" min="5" max="90" step="5" value="30" />
+      </div>
+      <div class="field">
+        <label>Take Profit (%)</label>
+        <input id="inpTP" type="number" min="20" max="500" step="10" value="120" />
+      </div>
+      <div class="field">
+        <label>Trailing Stop (%)</label>
+        <input id="inpTS" type="number" min="10" max="80" step="5" value="35" />
+      </div>
+      <div class="field">
+        <label>Max Hold (minutos)</label>
+        <input id="inpMaxHold" type="number" min="1" max="180" step="1" value="5" />
+      </div>
+      <div class="field">
+        <label>Mín. compradores únicos</label>
+        <input id="inpMinBuyers" type="number" min="1" max="20" step="1" value="2" />
+      </div>
+      <div class="field">
+        <label>Fricción máx. / ticket (%)</label>
+        <input id="inpMaxFriction" type="number" min="2" max="25" step="0.5" value="10" />
+      </div>
+      <div class="field">
+        <label>Salida inactividad (seg)</label>
+        <input id="inpIdleSec" type="number" min="20" max="600" step="10" value="120" />
+      </div>
+    </div>
+    <div id="frictionBar" style="margin-top:9px; font-family:var(--mono); font-size:11px; color:var(--muted);"></div>
+  </section>
+
+  <!-- Live on-chain tape + Seats -->
+  <section class="layout-2">
+    <div class="card">
+      <div class="card-title">
+        <span>Cinta de trades REALES en Solana (tokens en cartera)</span>
+        <span class="subtitle">TXs reales vía PumpPortal</span>
+      </div>
+      <div id="liveTape" class="ticker">
+        <div class="empty">Todavía no hay trades reales en tus posiciones.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <span>Estado de los 10 asientos del desk</span>
+      </div>
+      <div id="seatsGrid" class="seats"></div>
+    </div>
+  </section>
+
+  <!-- Trade Log -->
+  <section class="card">
+    <div class="card-title">
+      <span>Journal de operaciones cerradas (enlaces reales a pump.fun y Solscan)</span>
+      <span id="tradesCount" class="subtitle">0 trades</span>
+    </div>
+    <div class="scroll-box">
+      <table>
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Token (real)</th>
+            <th>Motivo salida</th>
+            <th>Trades vistos</th>
+            <th>Duración</th>
+            <th>PnL Paper (€)</th>
+            <th>PnL Real (€)</th>
+            <th>Fricción (€)</th>
+          </tr>
+        </thead>
+        <tbody id="tradesBody">
+          <tr><td colspan="8" class="empty">Todavía no se ha cerrado ninguna operación.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Exact pump.fun constants (whole tokens + SOL, matching PumpPortal units)
+  const INIT_VT = 1_073_000_000;
+  const INIT_VS = 30.0;
+  const FEE_BPS = 125;
+  const K_CONST = INIT_VS * INIT_VT;
+  const MAX_OPEN = 3;
+  const MAX_TRADES_DAY = 50;
+  const MAX_RADAR = 12;
+
+  const FRICTIONS = {
+    low:     { slipMin: 0.01, slipMax: 0.03, fixedSol: 0.0002, rugRec: 0.60 },
+    high:    { slipMin: 0.02, slipMax: 0.05, fixedSol: 0.0005, rugRec: 0.35 },
+    extreme: { slipMin: 0.04, slipMax: 0.10, fixedSol: 0.0010, rugRec: 0.20 },
+  };
+  const SEATS = ["CHIEF", "SCOUT", "RISK", "WHALE", "SHILL", "SIGNAL", "SNIPER", "RUG", "EXIT", "JOURNAL"];
+
+  const netOfFee = (amt) => amt * (10000 - FEE_BPS) / 10000;
+  const realSolOf = (vSol) => Math.max(0, vSol - INIT_VS);
+  const buyQuoteSol = (vSol, vTok, solIn) => {
+    const net = netOfFee(solIn);
+    const k = vSol * vTok;
+    const newVt = k / (vSol + net);
+    return Math.max(0, vTok - newVt);
+  };
+  const sellQuoteSol = (vSol, vTok, tokIn) => {
+    if (tokIn <= 0 || vTok <= 0) return 0;
+    const k = vSol * vTok;
+    const newVs = k / (vTok + tokIn);
+    const gross = Math.min(vSol - newVs, realSolOf(vSol));
+    return Math.max(0, netOfFee(gross));
+  };
+  const sanitize = (s, n = 16) => String(s || "").replace(/[\u0000-\u001f\u007f<>\"'&]/g, "").slice(0, n);
+  const randRange = (a, b) => a + Math.random() * (b - a);
+  const fmtEur = (x, sign = false) => (sign && x > 0 ? "+" : "") + x.toFixed(2) + " €";
+
+  let ws = null;
+  let timer = null;
+  let state;
+
+  function initState() {
+    const capitalEur = Math.max(10, parseFloat(document.getElementById("inpCapital").value) || 100);
+    const solEur = state ? state.solEur : 56.09;
+    const startSol = capitalEur / solEur;
+    state = {
+      connected: false,
+      capitalEur,
+      solEur,
+      solEurSource: state ? state.solEurSource : "inicial",
+      startSol,
+      paperCash: startSol,
+      realCash: startSol,
+      paperPeak: startSol,
+      realPeak: startSol,
+      realDayOpen: startSol,
+      realMaxDD: 0,
+      halt: null,
+      killSwitch: false,
+      ticketSeq: 0,
+      tradesOpened: 0,
+      riskKills: 0,
+      devKills: 0,
+      flowKills: 0,
+      feeKills: 0,
+      launchesSeen: 0,
+      realTradesSeen: 0,
+      networkFeesSol: 0,
+      open: [],        // active held positions
+      radar: new Map(), // mint -> { sym, addedAt } watched candidates waiting for liquidity
+      closed: [],
+      tape: [],
+      historyPaper: [capitalEur],
+      historyReal: [capitalEur],
+      seatStatus: Object.fromEntries(SEATS.map(s => [s, { msg: "En espera", cls: "" }])),
+    };
+    renderAll();
+  }
+
+  function setSeat(name, msg, cls = "active") {
+    state.seatStatus[name] = { msg, cls };
+  }
+
+  async function refreshSolEur() {
+    try {
+      const r = await fetch("https://api.coinbase.com/v2/prices/SOL-EUR/spot");
+      const j = await r.json();
+      const p = parseFloat(j?.data?.amount);
+      if (p > 1) {
+        updateSolEur(p, "Coinbase live");
+        return;
+      }
+    } catch {}
+    try {
+      const r = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=eur");
+      const j = await r.json();
+      const p = parseFloat(j?.solana?.eur);
+      if (p > 1) updateSolEur(p, "CoinGecko live");
+    } catch {}
+  }
+
+  function updateSolEur(newRate, src) {
+    const oldRate = state.solEur;
+    state.solEur = newRate;
+    state.solEurSource = src;
+    if (state.tradesOpened === 0 && state.open.length === 0 && Math.abs(newRate - oldRate) > 0.001) {
+      state.startSol = state.capitalEur / newRate;
+      state.paperCash = state.startSol;
+      state.realCash = state.startSol;
+      state.paperPeak = state.startSol;
+      state.realPeak = state.startSol;
+      state.realDayOpen = state.startSol;
+    }
+    renderAll();
+  }
+
+  function currentEquities() {
+    let pVal = state.paperCash;
+    let rVal = state.realCash;
+    for (const pos of state.open) {
+      pVal += sellQuoteSol(pos.vSol, pos.vTok, pos.paperTokens);
+      rVal += sellQuoteSol(pos.vSol, pos.vTok, pos.realTokens);
+    }
+    return { paperEq: pVal, realEq: rVal };
+  }
+
+  function pushEquityPoint() {
+    const { paperEq, realEq } = currentEquities();
+    state.paperPeak = Math.max(state.paperPeak, paperEq);
+    state.realPeak = Math.max(state.realPeak, realEq);
+    const dd = state.realPeak > 0 ? (state.realPeak - realEq) / state.realPeak : 0;
+    state.realMaxDD = Math.max(state.realMaxDD, dd);
+
+    if (!state.halt) {
+      if (realEq <= state.realDayOpen * 0.95) {
+        state.halt = "DAILY LOSS LIMIT (-5%)";
+        setSeat("CHIEF", "FLOOR HALTED (-5% día)", "veto");
+      } else if (realEq <= state.realPeak * 0.85) {
+        state.halt = "DRAWDOWN LIMIT (-15%)";
+        setSeat("CHIEF", "FLOOR HALTED (-15% DD)", "veto");
+      }
+    }
+    state.historyPaper.push(paperEq * state.solEur);
+    state.historyReal.push(realEq * state.solEur);
+    if (state.historyPaper.length > 400) {
+      state.historyPaper.shift();
+      state.historyReal.shift();
+    }
+  }
+
+  function watchCandidate(mint, sym, creator = "") {
+    if (state.radar.has(mint) || state.open.some(p => p.mint === mint)) return;
+    if (state.radar.size >= MAX_RADAR) {
+      const oldestKey = state.radar.keys().next().value;
+      state.radar.delete(oldestKey);
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ method: "unsubscribeTokenTrade", keys: [oldestKey] }));
+      }
+    }
+    state.radar.set(mint, {
+      sym,
+      creator,
+      buyers: new Set(creator ? [] : []),
+      buys: 0,
+      sells: 0,
+      devSold: false,
+      addedAt: Date.now(),
+    });
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ method: "subscribeTokenTrade", keys: [mint] }));
+    }
+  }
+
+  function estimateRoundTripFrictionPct(sizeSol, fr) {
+    const protocolPct = (1 - Math.pow(1 - FEE_BPS / 10000, 2)) * 100; // ~2.48%
+    const fixedPct = sizeSol > 0 ? ((fr.fixedSol * 2) / sizeSol) * 100 : 100;
+    const avgSlipPct = ((fr.slipMin + fr.slipMax) / 2) * 200; // both sides avg
+    return { protocolPct, fixedPct, avgSlipPct, totalPct: protocolPct + fixedPct + avgSlipPct };
+  }
+
+  function tryEnterRealToken(msg, fromRadar = false) {
+    if (state.halt || state.killSwitch || state.open.length >= MAX_OPEN || state.tradesOpened >= MAX_TRADES_DAY) return;
+    if (state.open.some(p => p.mint === msg.mint)) return;
+    const vSol = parseFloat(msg.vSolInBondingCurve);
+    const vTok = parseFloat(msg.vTokensInBondingCurve);
+    if (!Number.isFinite(vSol) || !Number.isFinite(vTok) || vSol <= 0 || vTok <= 0) return;
+
+    const minLiq = parseFloat(document.getElementById("inpMinLiq").value) || 0;
+    const minBuyers = Math.max(1, parseInt(document.getElementById("inpMinBuyers").value, 10) || 1);
+    const maxFrictionPct = parseFloat(document.getElementById("inpMaxFriction").value) || 100;
+    const realSol = realSolOf(vSol);
+    const radarInfo = state.radar.get(msg.mint);
+    const sym = radarInfo ? radarInfo.sym : ("$" + sanitize(msg.symbol || msg.name || "TOKEN", 12).toUpperCase());
+    const creator = radarInfo ? radarInfo.creator : (msg.traderPublicKey || "");
+    setSeat("SCOUT", `Real: ${sym} (${realSol.toFixed(2)} SOL)`, "active");
+
+    // 1. Always track new launches in radar first (dev-dump + unique buyers + flow quality)
+    if (!fromRadar) {
+      watchCandidate(msg.mint, sym, creator);
+      if (realSol < minLiq) {
+        state.riskKills++;
+        setSeat("RISK", `RADAR ${sym} (liq ${realSol.toFixed(2)}<${minLiq})`, "veto");
+        return;
+      }
+      if (minBuyers > 1) {
+        state.flowKills++;
+        setSeat("WHALE", `RADAR ${sym} (esperando ${minBuyers} wallets)`, "active");
+        return;
+      }
+    }
+
+    // 2. Deterministic pre-entry quality gates (no LLM in hot path)
+    if (radarInfo) {
+      if (radarInfo.devSold) {
+        state.devKills++;
+        state.radar.delete(msg.mint);
+        setSeat("RISK", `KILL ${sym} (dev vendió)`, "veto");
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ method: "unsubscribeTokenTrade", keys: [msg.mint] }));
+        }
+        return;
+      }
+      if (realSol < minLiq) return;
+      if (radarInfo.buyers.size < minBuyers || radarInfo.sells >= radarInfo.buys) {
+        state.flowKills++;
+        setSeat("WHALE", `Espera ${sym}: ${radarInfo.buyers.size}/${minBuyers}w ${radarInfo.buys}B/${radarInfo.sells}S`, "active");
+        return;
+      }
+    }
+
+    const fr = FRICTIONS[document.getElementById("selFriction").value];
+    const tradeFrac = Math.min(0.10, Math.max(0.005, (parseFloat(document.getElementById("inpTradePct").value) || 2) / 100));
+    const { paperEq, realEq } = currentEquities();
+    const paperSize = Math.min(state.paperCash, paperEq * tradeFrac);
+    const realSize = Math.min(state.realCash, realEq * tradeFrac);
+    if (paperSize <= 0.001 || realSize <= 0.001) return;
+
+    // 3. Fee-to-ticket viability gate (Point 3: never enter when friction eats the ticket)
+    const fInfo = estimateRoundTripFrictionPct(realSize, fr);
+    if (fInfo.totalPct > maxFrictionPct) {
+      state.feeKills++;
+      setSeat("CHIEF", `SKIP ${sym}: fricción ${fInfo.totalPct.toFixed(1)}%>${maxFrictionPct}%`, "veto");
+      return;
+    }
+
+    state.radar.delete(msg.mint);
+
+    const buySlip = randRange(fr.slipMin, fr.slipMax);
+    const paperTokens = buyQuoteSol(vSol, vTok, paperSize);
+    const realTokens = Math.max(0, buyQuoteSol(vSol, vTok, realSize) * (1 - buySlip));
+    if (paperTokens <= 0 || realTokens <= 0) return;
+
+    state.ticketSeq++;
+    const id = `SOL-${String(state.ticketSeq).padStart(3, "0")}`;
+    state.paperCash -= paperSize;
+    state.realCash = Math.max(0, state.realCash - realSize - fr.fixedSol);
+    state.networkFeesSol += fr.fixedSol;
+    state.tradesOpened++;
+
+    const initValPaper = sellQuoteSol(vSol, vTok, paperTokens);
+    const now = Date.now();
+    const spotPrice = vSol / vTok;
+    const pos = {
+      id,
+      mint: msg.mint,
+      sym,
+      creator,
+      entrySig: msg.signature || "",
+      openedAt: now,
+      lastTradeAt: now,
+      vSol,
+      vTok,
+      entryPrice: spotPrice,
+      peakPrice: spotPrice,
+      priceHistory: [{ ts: now, price: spotPrice }],
+      entryRealSol: realSol,
+      peakRealSol: realSol,
+      paperCost: paperSize,
+      realCost: realSize + fr.fixedSol,
+      paperTokens,
+      realTokens,
+      peakValPaper: initValPaper,
+      tradeCount: 0,
+      lastTxSig: msg.signature || "",
+      frictionCfg: fr,
+    };
+    state.open.push(pos);
+
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ method: "subscribeTokenTrade", keys: [msg.mint] }));
+    }
+    setSeat("RISK", `CLEAR ${sym}`, "active");
+    setSeat("WHALE", `vSol=${vSol.toFixed(1)}`, "active");
+    setSeat("SNIPER", `BUY ${sym} ${(realSize * state.solEur).toFixed(2)}€`, "active");
+    setSeat("CHIEF", `Abierto ${id} (REAL)`, "active");
+    pushEquityPoint();
+    renderAll();
+  }
+
+  function closePosition(pos, reason, isManual = false) {
+    const fr = pos.frictionCfg;
+    const paperProceeds = sellQuoteSol(pos.vSol, pos.vTok, pos.paperTokens);
+    const sellSlip = isManual ? 0.015 : randRange(fr.slipMin, fr.slipMax);
+    let realProceeds = sellQuoteSol(pos.vSol, pos.vTok, pos.realTokens) * (1 - sellSlip);
+    if (reason.startsWith("rug")) {
+      realProceeds *= fr.rugRec;
+    }
+    realProceeds = Math.max(0, realProceeds - fr.fixedSol);
+    state.networkFeesSol += fr.fixedSol;
+
+    state.paperCash += paperProceeds;
+    state.realCash += realProceeds;
+
+    const pnlP = (paperProceeds - pos.paperCost) * state.solEur;
+    const pnlR = (realProceeds - pos.realCost) * state.solEur;
+    const secs = Math.max(1, Math.round((Date.now() - pos.openedAt) / 1000));
+    const dur = secs >= 60 ? `${(secs / 60).toFixed(1)}m` : `${secs}s`;
+
+    state.closed.unshift({
+      id: pos.id,
+      mint: pos.mint,
+      sym: pos.sym,
+      sig: pos.lastTxSig || pos.entrySig,
+      reason,
+      tradeCount: pos.tradeCount,
+      dur,
+      pnlPaperEur: pnlP,
+      pnlRealEur: pnlR,
+      frictionEur: pnlP - pnlR,
+    });
+    if (state.closed.length > 150) state.closed.pop();
+
+    state.open = state.open.filter(p => p.mint !== pos.mint);
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ method: "unsubscribeTokenTrade", keys: [pos.mint] }));
+    }
+    const actor = reason.startsWith("rug") ? "RUG" : "EXIT";
+    setSeat(actor, `SELL ${pos.sym} (${reason})`, reason.startsWith("rug") ? "veto" : "active");
+    setSeat("JOURNAL", `Cerrado ${pos.id}`, "active");
+    pushEquityPoint();
+    renderAll();
+  }
+
+  function evaluatePosition(pos, devJustSold = false) {
+    const slPct = parseFloat(document.getElementById("inpSL").value) || 30;
+    const tpPct = parseFloat(document.getElementById("inpTP").value) || 120;
+    const tsPct = parseFloat(document.getElementById("inpTS").value) || 35;
+    const maxHoldMs = (parseFloat(document.getElementById("inpMaxHold").value) || 5) * 60 * 1000;
+    const idleMs = (parseFloat(document.getElementById("inpIdleSec").value) || 120) * 1000;
+    const now = Date.now();
+
+    const realSol = realSolOf(pos.vSol);
+    pos.peakRealSol = Math.max(pos.peakRealSol, realSol);
+    const spotPrice = pos.vSol / pos.vTok;
+    pos.peakPrice = Math.max(pos.peakPrice, spotPrice);
+    pos.priceHistory.push({ ts: now, price: spotPrice });
+    pos.priceHistory = pos.priceHistory.filter(p => now - p.ts <= 20000);
+    const recentPeak = Math.max(...pos.priceHistory.map(p => p.price));
+
+    const valPaper = sellQuoteSol(pos.vSol, pos.vTok, pos.paperTokens);
+    pos.peakValPaper = Math.max(pos.peakValPaper, valPaper);
+
+    const changePct = (valPaper - pos.paperCost) / pos.paperCost * 100;
+    const dropFromPeak = pos.peakValPaper > pos.paperCost
+      ? (pos.peakValPaper - valPaper) / pos.peakValPaper * 100 : 0;
+    const priceDropFromPeak = pos.peakPrice > 0 ? (pos.peakPrice - spotPrice) / pos.peakPrice : 0;
+    const rapidPriceDrop = recentPeak > 0 ? (recentPeak - spotPrice) / recentPeak : 0;
+
+    let reason = null;
+    if (realSol >= 84.5 || pos.vTok <= 280_000_000) reason = "graduated";
+    else if (devJustSold) reason = "rug_alert_dev_dump";
+    else if (rapidPriceDrop >= 0.25) reason = "rug_alert_flash_dump";
+    else if (priceDropFromPeak >= 0.40) reason = "rug_alert_price_drop";
+    else if (changePct <= -slPct) reason = "stop_loss";
+    else if (changePct >= tpPct) reason = "take_profit";
+    else if (dropFromPeak >= tsPct) reason = "trailing_stop";
+    else if (now - pos.lastTradeAt >= idleMs) reason = "idle_timeout";
+    else if (now - pos.openedAt >= maxHoldMs) reason = "max_hold";
+
+    if (reason) closePosition(pos, reason);
+  }
+
+  function handleWsMessage(raw) {
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
+    if (!msg || typeof msg !== "object") return;
+
+    if (msg.txType === "create" && msg.mint) {
+      state.launchesSeen++;
+      if (msg.pool && msg.pool !== "pump") return;
+      tryEnterRealToken(msg);
+      return;
+    }
+
+    if ((msg.txType === "buy" || msg.txType === "sell") && msg.mint) {
+      state.realTradesSeen++;
+      const pos = state.open.find(p => p.mint === msg.mint);
+      if (!pos) {
+        // Track unique buyers, flow ratio, and creator sells on radar candidates
+        const r = state.radar.get(msg.mint);
+        if (r) {
+          if (msg.txType === "buy") {
+            r.buys++;
+            if (msg.traderPublicKey) r.buyers.add(msg.traderPublicKey);
+            tryEnterRealToken(msg, true);
+          } else {
+            r.sells++;
+            if (r.creator && msg.traderPublicKey === r.creator) {
+              r.devSold = true;
+              state.devKills++;
+              state.radar.delete(msg.mint);
+              setSeat("RISK", `KILL ${r.sym} (dev dump radar)`, "veto");
+              if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ method: "unsubscribeTokenTrade", keys: [msg.mint] }));
+              }
+            }
+          }
+        }
+        return;
+      }
+      const vSol = parseFloat(msg.vSolInBondingCurve);
+      const vTok = parseFloat(msg.vTokensInBondingCurve);
+      if (!Number.isFinite(vSol) || !Number.isFinite(vTok) || vSol <= 0 || vTok <= 0) return;
+
+      pos.vSol = vSol;
+      pos.vTok = vTok;
+      pos.tradeCount++;
+      pos.lastTradeAt = Date.now();
+      pos.lastTxSig = msg.signature || pos.lastTxSig;
+      const devJustSold = msg.txType === "sell" && pos.creator && msg.traderPublicKey === pos.creator;
+
+      const solAmt = parseFloat(msg.solAmount) || 0;
+      state.tape.unshift({
+        sym: pos.sym,
+        type: devJustSold ? "DEV SELL" : msg.txType.toUpperCase(),
+        solAmt,
+        vSol,
+        sig: msg.signature || "",
+      });
+      if (state.tape.length > 35) state.tape.pop();
+
+      setSeat("SIGNAL", `${pos.sym} ${msg.txType.toUpperCase()} ${solAmt.toFixed(2)} SOL`, devJustSold ? "veto" : "active");
+      evaluatePosition(pos, devJustSold);
+      pushEquityPoint();
+      renderAll();
+    }
+  }
+
+  function connect() {
+    if (ws) { try { ws.close(); } catch {} ws = null; }
+    document.getElementById("connStatus").textContent = "Conectando a wss://pumpportal.fun/api/data …";
+    refreshSolEur();
+    ws = new WebSocket("wss://pumpportal.fun/api/data");
+    ws.onopen = () => {
+      state.connected = true;
+      document.getElementById("btnToggle").textContent = "⏸ Desconectar";
+      document.getElementById("connStatus").textContent = "Conectado EN VIVO a PumpPortal (solo lectura · sin wallet)";
+      ws.send(JSON.stringify({ method: "subscribeNewToken" }));
+      // Re-subscribe open positions if any
+      const keys = state.open.map(p => p.mint);
+      if (keys.length) ws.send(JSON.stringify({ method: "subscribeTokenTrade", keys }));
+      renderAll();
+    };
+    ws.onmessage = (ev) => handleWsMessage(ev.data);
+    ws.onerror = () => {
+      document.getElementById("connStatus").textContent = "Error de conexión con PumpPortal (reintenta en unos segundos)";
+    };
+    ws.onclose = () => {
+      state.connected = false;
+      document.getElementById("btnToggle").textContent = "▶ Conectar y Simular";
+      document.getElementById("connStatus").textContent = "Desconectado de PumpPortal";
+      renderAll();
+    };
+    if (timer) clearInterval(timer);
+    timer = setInterval(() => {
+      for (const pos of [...state.open]) evaluatePosition(pos);
+      if (state.open.length) renderAll();
+    }, 2000);
+  }
+
+  function disconnect() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (ws) { try { ws.close(); } catch {} ws = null; }
+    state.connected = false;
+    document.getElementById("btnToggle").textContent = "▶ Conectar y Simular";
+    renderAll();
+  }
+
+  // === Rendering ===
+  function renderChart() {
+    const canvas = document.getElementById("equityChart");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(300, rect.width);
+    const h = 275;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { l: 56, r: 16, t: 16, b: 22 };
+    const cw = w - pad.l - pad.r;
+    const ch = h - pad.t - pad.b;
+    const all = [...state.historyPaper, ...state.historyReal, state.capitalEur * 0.84, state.capitalEur * 1.04];
+    const minV = Math.min(...all) * 0.99;
+    const maxV = Math.max(...all) * 1.01;
+    const span = Math.max(1, maxV - minV);
+    const yOf = (v) => pad.t + ch - ((v - minV) / span) * ch;
+    const xOf = (i, n) => pad.l + (n <= 1 ? 0 : (i / (n - 1)) * cw);
+
+    ctx.strokeStyle = "#1c2436"; ctx.lineWidth = 1; ctx.font = "11px monospace"; ctx.fillStyle = "#6e7f9b";
+    for (let i = 0; i <= 4; i++) {
+      const val = minV + (span * i) / 4;
+      const y = yOf(val);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText(val.toFixed(1) + "€", 6, y + 4);
+    }
+
+    ctx.setLineDash([4, 4]);
+    const yBase = yOf(state.capitalEur);
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.beginPath(); ctx.moveTo(pad.l, yBase); ctx.lineTo(w - pad.r, yBase); ctx.stroke();
+    const yHalt = yOf(state.capitalEur * 0.85);
+    if (yHalt >= pad.t && yHalt <= h - pad.b) {
+      ctx.strokeStyle = "rgba(239,68,68,0.65)";
+      ctx.beginPath(); ctx.moveTo(pad.l, yHalt); ctx.lineTo(w - pad.r, yHalt); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; ctx.fillText("Halt -15%", w - pad.r - 60, yHalt - 5);
+    }
+    ctx.setLineDash([]);
+
+    const draw = (arr, color, lw) => {
+      if (arr.length < 2) return;
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+      for (let i = 0; i < arr.length; i++) {
+        const x = xOf(i, arr.length), y = yOf(arr[i]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+    draw(state.historyPaper, "#3b82f6", 2);
+    draw(state.historyReal, "#22c55e", 2.4);
+  }
+
+  function renderAll() {
+    const { paperEq, realEq } = currentEquities();
+    const pEur = paperEq * state.solEur, rEur = realEq * state.solEur;
+    const pRet = ((pEur - state.capitalEur) / state.capitalEur) * 100;
+    const rRet = ((rEur - state.capitalEur) / state.capitalEur) * 100;
+    const gap = rEur - pEur;
+
+    const setEl = (id, text, cls = "") => {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = "kpi-value " + cls;
+    };
+    setEl("kpiPaperEq", pEur.toFixed(2) + " €", pRet >= 0 ? "pos" : "neg");
+    document.getElementById("kpiPaperSub").textContent = `${paperEq.toFixed(4)} SOL · ${pRet >= 0 ? "+" : ""}${pRet.toFixed(2)}%`;
+
+    setEl("kpiRealEq", rEur.toFixed(2) + " €", rRet >= 0 ? "pos" : "neg");
+    document.getElementById("kpiRealSub").textContent = `${realEq.toFixed(4)} SOL · ${rRet >= 0 ? "+" : ""}${rRet.toFixed(2)}%`;
+
+    setEl("kpiGap", fmtEur(gap, true), gap < 0 ? "neg" : "pos");
+    document.getElementById("kpiGapSub").textContent = `Fees red: ${(state.networkFeesSol * state.solEur).toFixed(2)} €`;
+
+    setEl("kpiSolEur", state.solEur.toFixed(2) + " €", "");
+    document.getElementById("kpiSolEurSub").textContent = `Fuente: ${state.solEurSource}`;
+
+    const nClosed = state.closed.length;
+    const wR = state.closed.filter(t => t.pnlRealEur > 0).length;
+    const wP = state.closed.filter(t => t.pnlPaperEur > 0).length;
+    setEl("kpiWin", nClosed ? `${(wR / nClosed * 100).toFixed(0)}% / ${(wP / nClosed * 100).toFixed(0)}%` : "—", "");
+    document.getElementById("kpiWinSub").textContent = `${nClosed} cerrados · ${state.riskKills} vetos RISK`;
+
+    const curDD = state.realPeak > 0 ? ((state.realPeak - realEq) / state.realPeak) * 100 : 0;
+    setEl("kpiDD", `-${curDD.toFixed(2)}%`, curDD >= 10 ? "neg" : curDD >= 5 ? "amb" : "");
+    document.getElementById("kpiDDSub").textContent = `Máx: -${(state.realMaxDD * 100).toFixed(2)}%`;
+
+    document.getElementById("statsLine").textContent =
+      `Lanzamientos: ${state.launchesSeen} · Radar: ${state.radar.size}/${MAX_RADAR} · Trades: ${state.realTradesSeen} · Vetos (dev:${state.devKills} flujo:${state.flowKills} fee:${state.feeKills} liq:${state.riskKills})`;
+
+    const frNow = FRICTIONS[document.getElementById("selFriction").value];
+    const tradeFracNow = Math.min(0.10, Math.max(0.005, (parseFloat(document.getElementById("inpTradePct").value) || 2) / 100));
+    const ticketSolNow = Math.max(0.0001, realEq * tradeFracNow);
+    const maxFricNow = parseFloat(document.getElementById("inpMaxFriction").value) || 10;
+    const fCalc = estimateRoundTripFrictionPct(ticketSolNow, frNow);
+    const fEl = document.getElementById("frictionBar");
+    if (fEl) {
+      const fColor = fCalc.totalPct > maxFricNow ? "var(--red)" : fCalc.totalPct > 6 ? "var(--amber)" : "var(--green)";
+      const gateTxt = fCalc.totalPct > maxFricNow ? "BLOQUEADO (supera máx.)" : "OK (permite entrada)";
+      fEl.innerHTML = `Fricción estimada round-trip por ticket (<strong>${(ticketSolNow * state.solEur).toFixed(2)} €</strong> / ${ticketSolNow.toFixed(4)} SOL): `
+        + `protocolo <strong>${fCalc.protocolPct.toFixed(2)}%</strong> + fee fijo <strong>${fCalc.fixedPct.toFixed(2)}%</strong> + slippage medio <strong>${fCalc.avgSlipPct.toFixed(2)}%</strong> = `
+        + `<span style="color:${fColor};font-weight:700">${fCalc.totalPct.toFixed(2)}%</span> · Gate: <strong style="color:${fColor}">${gateTxt}</strong>`;
+    }
+
+    const dot = document.getElementById("statusDot");
+    const badge = document.getElementById("floorBadge");
+    const clearBtn = document.getElementById("btnClearHalt");
+    if (state.killSwitch) {
+      dot.className = "dot-live halted"; badge.className = "badge halt"; badge.textContent = "KILL SWITCH"; clearBtn.style.display = "inline-block";
+    } else if (state.halt) {
+      dot.className = "dot-live halted"; badge.className = "badge halt"; badge.textContent = state.halt; clearBtn.style.display = "inline-block";
+    } else if (state.connected) {
+      dot.className = "dot-live"; badge.className = "badge ok"; badge.textContent = "LIVE ON-CHAIN"; clearBtn.style.display = "none";
+    } else {
+      dot.className = "dot-live paused"; badge.className = "badge ok"; badge.textContent = "READY"; clearBtn.style.display = "none";
+    }
+
+    // Open positions
+    document.getElementById("openCount").textContent = `${state.open.length} / ${MAX_OPEN}`;
+    const box = document.getElementById("positionsBox");
+    if (!state.open.length) {
+      box.innerHTML = `<div class="empty">${state.connected ? "Escuchando nuevos tokens reales en pump.fun que superen el filtro de liquidez…" : "Pulsa ▶ Conectar y Simular para empezar."}</div>`;
+    } else {
+      box.innerHTML = state.open.map(pos => {
+        const valR = sellQuoteSol(pos.vSol, pos.vTok, pos.realTokens);
+        const valP = sellQuoteSol(pos.vSol, pos.vTok, pos.paperTokens);
+        const pnlEur = (valR - pos.realCost) * state.solEur;
+        const pnlPct = ((valR - pos.realCost) / pos.realCost) * 100;
+        const realSol = realSolOf(pos.vSol);
+        const gradPct = Math.min(100, (realSol / 85) * 100);
+        const cls = pnlEur >= 0 ? "pos" : "neg";
+        return `<div class="pos-item">
+          <div class="pos-top">
+            <span class="pos-sym"><a href="https://pump.fun/coin/${pos.mint}" target="_blank">${pos.sym}</a> <small style="color:var(--muted);font-weight:400">${pos.id}</small></span>
+            <span class="${cls}" style="font-family:var(--mono);font-weight:700">${fmtEur(pnlEur, true)} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)</span>
+          </div>
+          <div class="bar-wrap"><div class="bar-fill" style="width:${gradPct.toFixed(1)}%;background:${pnlEur >= 0 ? "var(--green)" : "var(--red)"}"></div></div>
+          <div class="pos-meta">
+            <span>real_sol: ${realSol.toFixed(2)} (${pos.tradeCount} txs)</span>
+            <span>Paper: ${fmtEur((valP - pos.paperCost) * state.solEur, true)}</span>
+            <button onclick="window.__sell('${pos.mint}')" style="padding:2px 7px;font-size:10.5px;">Vender</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    // Live tape
+    const tapeEl = document.getElementById("liveTape");
+    if (!state.tape.length) {
+      tapeEl.innerHTML = `<div class="empty">Esperando trades reales (buy/sell) en tus posiciones…</div>`;
+    } else {
+      tapeEl.innerHTML = state.tape.slice(0, 18).map(t => {
+        const cls = t.type === "BUY" ? "pos" : "neg";
+        const link = t.sig ? `<a href="https://solscan.io/tx/${t.sig}" target="_blank">tx↗</a>` : "";
+        return `<div class="tick-row">
+          <span><strong>${t.sym}</strong> <span class="${cls}">${t.type}</span></span>
+          <span>${t.solAmt.toFixed(3)} SOL · vSol ${t.vSol.toFixed(2)} ${link}</span>
+        </div>`;
+      }).join("");
+    }
+
+    // Seats
+    document.getElementById("seatsGrid").innerHTML = SEATS.map(name => {
+      const s = state.seatStatus[name];
+      return `<div class="seat ${s.cls}"><div class="seat-name">${name}</div><div class="seat-msg" title="${s.msg}">${s.msg}</div></div>`;
+    }).join("");
+
+    // Closed trades
+    document.getElementById("tradesCount").textContent = `${nClosed} trades`;
+    const tbody = document.getElementById("tradesBody");
+    if (!nClosed) {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty">Todavía no se ha cerrado ninguna operación.</td></tr>`;
+    } else {
+      tbody.innerHTML = state.closed.slice(0, 60).map(t => {
+        const txLink = t.sig ? ` <a href="https://solscan.io/tx/${t.sig}" target="_blank">tx↗</a>` : "";
+        return `<tr>
+          <td>${t.id}</td>
+          <td><a href="https://pump.fun/coin/${t.mint}" target="_blank"><strong>${t.sym}</strong></a>${txLink}</td>
+          <td>${t.reason}</td>
+          <td>${t.tradeCount}</td>
+          <td>${t.dur}</td>
+          <td class="${t.pnlPaperEur >= 0 ? "pos" : "neg"}">${fmtEur(t.pnlPaperEur, true)}</td>
+          <td class="${t.pnlRealEur >= 0 ? "pos" : "neg"}">${fmtEur(t.pnlRealEur, true)}</td>
+          <td class="neg">-${Math.abs(t.frictionEur).toFixed(2)} €</td>
+        </tr>`;
+      }).join("");
+    }
+
+    renderChart();
+  }
+
+  window.__sell = (mint) => {
+    const pos = state.open.find(p => p.mint === mint);
+    if (pos) closePosition(pos, "manual", true);
+  };
+
+  document.getElementById("btnToggle").onclick = () => state.connected ? disconnect() : connect();
+  document.getElementById("btnKill").onclick = () => {
+    state.killSwitch = !state.killSwitch;
+    setSeat("RUG", state.killSwitch ? "Kill switch ON" : "Kill switch OFF", state.killSwitch ? "veto" : "active");
+    renderAll();
+  };
+  document.getElementById("btnClearHalt").onclick = () => {
+    state.halt = null; state.killSwitch = false;
+    const eq = currentEquities().realEq;
+    state.realDayOpen = eq; state.realPeak = eq;
+    setSeat("CHIEF", "Halt limpiado por humano", "active");
+    renderAll();
+  };
+  document.getElementById("btnReset").onclick = () => { disconnect(); initState(); };
+  window.addEventListener("resize", renderChart);
+
+  initState();
+  refreshSolEur();
+})();
+</script>
+</body>
+</html>
